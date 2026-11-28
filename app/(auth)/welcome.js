@@ -5,6 +5,7 @@ import { colors, spacingX, spacingY } from "../../constants/theme";
 import { verticalScale } from "react-native-size-matters";
 import Animated, { FadeIn } from "react-native-reanimated";
 import Button from "../../components/Button";
+import { router } from "expo-router";
 
 const Welcome = () => {
   return (
@@ -35,7 +36,12 @@ const Welcome = () => {
           </Typo>
         </View>
 
-        <Button style={{ backgroundColor: colors.white }}>
+        <Button
+          style={{ backgroundColor: colors.white }}
+          onPress={() => {
+            router.push("/(auth)/register");
+          }}
+        >
           <Typo size={20} fontWeight={"bold"}>
             Get Started
           </Typo>
