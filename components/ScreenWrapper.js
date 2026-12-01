@@ -3,7 +3,6 @@ import {
   Platform,
   StyleSheet,
   View,
-  Image,
   StatusBar,
   ImageBackground,
 } from "react-native";
