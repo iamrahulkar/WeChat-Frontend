@@ -5,6 +5,7 @@ import {
   StyleSheet,
   View,
   Pressable,
+  Alert,
 } from "react-native";
 import { colors, radius, spacingX, spacingY } from "../../constants/theme";
 import ScreenWrapper from "../../components/ScreenWrapper";
@@ -16,17 +17,29 @@ import * as Icons from "phosphor-react-native";
 import { verticalScale } from "react-native-size-matters";
 import Button from "../../components/Button";
 import { router } from "expo-router";
+import AuthContext from "../../context/AuthContext";
+import { useContext } from "react";
 
 const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("udayan@gmail.com");
+  const [password, setPassword] = useState("1234");
 
   const [isLoading, setIsLoading] = useState(false);
+  const { signIn } = useContext(AuthContext);
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!email || !password) {
       Alert.alert("Sign Up", "Please fill all the feilds");
       return;
+    }
+
+    try {
+      setIsLoading(true);
+      await signIn(email, password);
+    } catch (error) {
+      Alert.alert("Sign In", "An error occurred while signing in");
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -96,7 +109,11 @@ const Login = () => {
                       router.push("/(auth)/register");
                     }}
                   >
-                    <Typo color={colors.primaryDark} fontWeight={"bold"} size={13}>
+                    <Typo
+                      color={colors.primaryDark}
+                      fontWeight={"bold"}
+                      size={13}
+                    >
                       Sign Up
                     </Typo>
                   </Pressable>

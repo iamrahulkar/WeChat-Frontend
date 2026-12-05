@@ -22,6 +22,8 @@ const register = async (email, password, name) => {
       name,
     });
 
+    console.log
+
     return response.data;
   } catch (error) {
     console.log("error : ", error);

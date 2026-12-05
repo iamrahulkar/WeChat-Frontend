@@ -17,24 +17,42 @@ import * as Icons from "phosphor-react-native";
 import { verticalScale } from "react-native-size-matters";
 import Button from "../../components/Button";
 import { router } from "expo-router";
+import AuthContext from "../../context/AuthContext";
+import { useContext } from "react";
 
 const Register = () => {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [name, setName] = useState("Udayana Kar");
+  const [email, setEmail] = useState("udayan@gmail.com");
+  const [password, setPassword] = useState("1234");
 
   const [isLoading, setIsLoading] = useState(false);
+  const { signUp } = useContext(AuthContext);
 
-  function handleSubmit() {
-    if (!name || !email || !password) {
-      Alert.alert("Sign Up", "Please fill all the feilds");
+  async function handleSubmit() {
+    if (!name.trim() || !email.trim() || !password.trim()) {
+      Alert.alert("Sign Up", "Please fill all the fields");
       return;
+    }
+
+    try {
+      setIsLoading(true);
+
+      const response = await signUp(name.trim(), email.trim(), password);
+    } catch (error) {
+      console.log("Signup error:", error);
+
+      Alert.alert(
+        "Sign Up",
+        error.message || "An error occurred while signing up",
+      );
+    } finally {
+      setIsLoading(false);
     }
   }
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behaviour={Platform.OS == "ios" ? "padding" : "height"}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <ScreenWrapper showPattern={true}>
         <View style={styles.container}>
@@ -109,9 +127,12 @@ const Register = () => {
                     onPress={() => {
                       router.push("/(auth)/login");
                     }}
-                    
                   >
-                    <Typo color={colors.primaryDark} fontWeight={"bold"} size={13}>
+                    <Typo
+                      color={colors.primaryDark}
+                      fontWeight={"bold"}
+                      size={13}
+                    >
                       Sign In
                     </Typo>
                   </Pressable>
@@ -130,7 +151,7 @@ export default Register;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContentv: "space_between",
+    justifyContent: "space_between",
   },
   header: {
     paddingHorizontal: spacingX._20,

@@ -3,29 +3,37 @@ import { colors, radius, spacingX } from "../constants/theme";
 import { verticalScale } from "react-native-size-matters";
 import { useState } from "react";
 
-const Input = (props) => {
+const Input = ({
+  containerStyle,
+  inputStyle,
+  icon,
+  inputRef,
+  onFocus,
+  onBlur,
+  ...props
+}) => {
   const [isFocused, setIsFocused] = useState(false);
+
   return (
     <View
       style={[
         styles.container,
-        props.containerStyle && props.containerStyle,
-        isFocused ? styles.primaryBorder : null,
+        containerStyle,
+        isFocused && styles.primaryBorder,
       ]}
     >
-      {props.icon && props.icon}
+      {icon}
+
       <TextInput
-        style={[styles.input, props.inputStyle && props.inputStyle]}
-        placeholderTextColor={colors.neutral400}
-        ref={props.inputRef && props.inputRef}
-        onFocus={() => {
-          setIsFocused(true);
-        }}
-        onBlur={() => {
-          setIsFocused(false);
+        placeholderTextColor="black"
+        style={{
+          flex: 1,
+
+          color: "black",
+          padding: 10,
         }}
         {...props}
-      ></TextInput>
+      />
     </View>
   );
 };
