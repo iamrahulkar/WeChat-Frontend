@@ -15,8 +15,6 @@ const SplashScreen = () => {
     const checkTokenAndRedirect = async () => {
       const token = await getTokenFromStorage();
 
-      console.log("token", token);
-
       if (token) {
         const decodedToken = jwtDecode(token);
 
@@ -51,10 +49,8 @@ const SplashScreen = () => {
     const getTokenFromStorage = async () => {
       try {
         const token = await AsyncStorage.getItem("token");
-        console.log("Token when app opens:", token);
         return token;
       } catch (error) {
-        console.log("Error retrieving token from storage:", error);
         return null;
       }
     };

@@ -16,16 +16,12 @@ const connectSocket = async () => {
     });
 
     socket.on("connect", () => {
-      console.log("Connected to socket server");
+      console.log("Connected to the server");
     });
 
     socket.on("disconnect", () => {
-      console.log("Disconnected from socket server");
+      console.log("Disconnected from the server");
     });
-
-    if (!socket.connected) {
-      socket.connect();
-    }
   }
 
   return socket;

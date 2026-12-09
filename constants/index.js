@@ -1,0 +1,5 @@
+const CLOUDINARY_NAME = "dxujvhynt";
+
+const CLOUDINARY_UPLOAD_PRESET = "images";
+
+export { CLOUDINARY_NAME, CLOUDINARY_UPLOAD_PRESET };

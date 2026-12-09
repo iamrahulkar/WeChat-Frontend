@@ -14,8 +14,8 @@ const home = () => {
   const { user } = useContext(AuthContext);
 
   useEffect(() => {
-    connectSocket()
-  }, []);
+    connectSocket();
+  }, [user]);
 
   return (
     <ScreenWrapper showPattern={true} bgOpacity={0.4}>

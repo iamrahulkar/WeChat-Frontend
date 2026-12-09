@@ -1,20 +1,29 @@
 import { getSocket } from "./connectSocket";
 
-const updateProfile = (payload, off = false) => {
-  const socket = getSocket();
+export const emitUpdateProfile = (data) => {
+  return new Promise((resolve, reject) => {
+    const socket = getSocket();
 
-  if (!socket) {
-    console.log("socket connection is not formed");
-    return;
-  }
+    socket.timeout(10000).emit("updateProfile", data, (error, response) => {
+      if (error) {
+        return reject(new Error("Server timeout"));
+      }
 
-  if (off) {
-    socket.off("updateUserProfile", payload);
-  } else if (typeof payload === "function") {
-    socket.on("updateUserProfile", payload);
-  } else {
-    socket.emit("updateUserProfile", payload);
-  }
+      if (!response?.success) {
+        return reject(new Error(response?.msg || "Profile update failed"));
+      }
+
+      resolve(response);
+    });
+  });
 };
 
-export { updateProfile };
+export const listenUpdateProfile = (callback) => {
+  const socket = getSocket();
+
+  socket.on("updateProfile", callback);
+
+  return () => {
+    socket.off("updateProfile", callback);
+  };
+};
