@@ -25,7 +25,7 @@ const Input = ({
       {icon}
 
       <TextInput
-        placeholderTextColor="black"
+        placeholderTextColor={colors.neutral400}
         style={{
           flex: 1,
 

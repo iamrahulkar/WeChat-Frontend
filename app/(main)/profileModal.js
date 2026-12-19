@@ -36,9 +36,6 @@ const ProfileModal = () => {
   );
   const [loading, setLoading] = useState(false);
 
-  // Prevent multiple submissions
-  const submitting = useRef(false);
-
   useEffect(() => {
     const currentUser = user?._doc || user || {};
 
@@ -66,7 +63,6 @@ const ProfileModal = () => {
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
-        allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
       });
@@ -92,7 +88,7 @@ const ProfileModal = () => {
 
   // Update profile
   const onSubmit = async () => {
-    if (submitting.current) return;
+    if (loading) return;
 
     const name = userData?.name?.trim();
 
@@ -102,7 +98,6 @@ const ProfileModal = () => {
     }
 
     try {
-      submitting.current = true;
       setLoading(true);
 
       // Keep existing avatar unless a new image is selected
@@ -149,7 +144,6 @@ const ProfileModal = () => {
 
       Alert.alert("Update failed", error.message || "Something went wrong.");
     } finally {
-      submitting.current = false;
       setLoading(false);
     }
   };
