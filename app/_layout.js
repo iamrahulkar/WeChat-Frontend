@@ -8,6 +8,8 @@ import { jwtDecode } from "jwt-decode";
 import { useRouter } from "expo-router";
 import { connectSocket, disconnectSocket } from "../socket/connectSocket";
 import { useEffect } from "react";
+import { Provider } from "react-redux";
+import appStore from "../utils/appStore";
 
 const RootLayout = () => {
   const [token, setToken] = useState(null);
@@ -26,15 +28,17 @@ const RootLayout = () => {
 
   const signIn = async (email, password) => {
     const response = await login(email, password);
+
     await updateToken(response.token);
-    connectSocket();
+
     router.replace("/(main)/home");
   };
 
   const signUp = async (name, email, password) => {
     const response = await register(email, password, name);
+
     await updateToken(response.token);
-    connectSocket();
+
     router.replace("/(main)/home");
   };
 
@@ -48,17 +52,22 @@ const RootLayout = () => {
 
   useEffect(() => {
     async function getToken() {
-      const token = await AsyncStorage.getItem("token");
+      try {
+        const savedToken = await AsyncStorage.getItem("token");
 
-      if (token) {
-        const decodedToken = jwtDecode(token);
-        if (decodedToken.exp * 1000 > Date.now()) {
-          setToken(token);
-          connectSocket();
-          setUser(decodedToken.user);
-        } else {
-          await AsyncStorage.removeItem("token");
+        if (savedToken) {
+          const decodedToken = jwtDecode(savedToken);
+
+          if (decodedToken.exp * 1000 > Date.now()) {
+            setToken(savedToken);
+            setUser(decodedToken.user);
+          } else {
+            await AsyncStorage.removeItem("token");
+          }
         }
+      } catch (error) {
+        console.log("Token restoration error:", error);
+        await AsyncStorage.removeItem("token");
       }
     }
 
@@ -66,40 +75,40 @@ const RootLayout = () => {
   }, []);
 
   useEffect(() => {
-    if (!token) {
+    if (token) {
+      connectSocket(token);
+    } else {
       disconnectSocket();
     }
 
-    connectSocket();
-
-    return () => {
-      disconnectSocket();
-    };
+    return () => disconnectSocket();
   }, [token]);
 
   return (
-    <AuthContext.Provider
-      value={{
-        token,
-        user,
-        updateToken,
-        signIn,
-        signOut,
-        signUp,
-      }}
-    >
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen
-          name="(main)/profileModal"
-          options={{ presentation: "modal" }}
-        />
+    <Provider store={appStore}>
+      <AuthContext.Provider
+        value={{
+          token,
+          user,
+          updateToken,
+          signIn,
+          signOut,
+          signUp,
+        }}
+      >
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen
+            name="(main)/profileModal"
+            options={{ presentation: "modal" }}
+          />
 
-        <Stack.Screen
-          name="(main)/conversationModal"
-          options={{ presentation: "modal" }}
-        ></Stack.Screen>
-      </Stack>
-    </AuthContext.Provider>
+          <Stack.Screen
+            name="(main)/conversationModal"
+            options={{ presentation: "modal" }}
+          ></Stack.Screen>
+        </Stack>
+      </AuthContext.Provider>
+    </Provider>
   );
 };
 

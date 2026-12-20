@@ -12,13 +12,26 @@ import Header from "../../components/Header";
 import Avatar from "../../components/Avatar";
 import BackButton from "../../components/BackButton";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Input from "../../components/Input";
 import Button from "../../components/Button";
 import { verticalScale } from "react-native-size-matters";
+import {
+  getContactsEvent,
+  createConversationEvent,
+} from "../../socket/socketEvents";
+import Typo from "../../components/Typo";
+import { useRouter } from "expo-router";
+import { useDispatch } from "react-redux";
+import {
+  addConversation,
+  setActiveConversation,
+} from "../../utils/conversationSlice";
 
 const ConversationModal = () => {
   const { isGroup } = useLocalSearchParams();
+  const router = useRouter();
+  const dispatch = useDispatch();
 
   const isGroupMode = isGroup === "1";
 
@@ -26,8 +39,7 @@ const ConversationModal = () => {
   const [groupName, setGroupName] = useState("");
   const [selectedParticipants, setSelectedParticipants] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-
-  const contacts = [];
+  const [contacts, setContacts] = useState([]);
 
   const onPickImage = async () => {
     try {
@@ -70,15 +82,76 @@ const ConversationModal = () => {
     });
   };
 
-  const onSelectUser = async (user) => {
+  const onSelectUser = (user) => {
     if (isGroupMode) {
       toggleParticipant(user);
     } else {
-      //start a conversation
+      createDirectConversation(user);
     }
   };
 
-  const createGroup = () => {};
+  const createGroupConversation = () => {};
+
+  const createDirectConversation = (user) => {
+    if (isLoading) return;
+
+    const recipientId = user._id || user.id;
+
+    if (!recipientId) {
+      Alert.alert("Error", "User ID is missing");
+      return;
+    }
+
+    setIsLoading(true);
+
+    createConversationEvent(
+      {
+        isGroup: false,
+        recipientId,
+      },
+      (response) => {
+        setIsLoading(false);
+
+
+        if (!response?.success) {
+          Alert.alert(
+            "Error",
+            response?.msg || "Unable to create conversation",
+          );
+          return;
+        }
+
+        const conversation = response.data;
+
+        dispatch(addConversation(conversation));
+
+        dispatch(setActiveConversation(conversation));
+
+        router.replace({
+          pathname: "/(main)/conversation",
+          params: {
+            conversationId: conversation._id,
+          },
+        });
+      },
+    );
+  };
+
+  useEffect(() => {
+    const processGetContacts = (data) => {
+      if (data?.success) {
+        setContacts(data.data);
+      } else {
+        console.log(data?.msg);
+      }
+    };
+
+    getContactsEvent(processGetContacts);
+
+    return () => {
+      getContactsEvent(processGetContacts, true);
+    };
+  }, []);
 
   return (
     <ScreenWrapper isModal={true}>
@@ -119,6 +192,7 @@ const ConversationModal = () => {
             return (
               <TouchableOpacity
                 key={index}
+                disabled={isLoading}
                 style={[
                   styles.contactRow,
                   isSelected && styles.selectedContact,
@@ -127,8 +201,17 @@ const ConversationModal = () => {
                   onSelectUser(user);
                 }}
               >
-                <Avatar size={42} uri={user.avatar}></Avatar>
-                <Typo fontWeight={500}>{user.name}</Typo>
+                <View
+                  style={{ alignItems: "center", justifyContent: "center" }}
+                >
+                  <Avatar size={43} uri={user.avatar}></Avatar>
+                </View>
+                <View>
+                  <Typo fontWeight={500}>{user.name}</Typo>
+                  <Typo style={{ color: "grey" }} size={12}>
+                    Tap to open conversation
+                  </Typo>
+                </View>
 
                 {isGroupMode && (
                   <View style={styles.selectionIndicator}>
@@ -145,7 +228,7 @@ const ConversationModal = () => {
         {isGroupMode && selectedParticipants.length >= 2 && (
           <View style={styles.createGroupButton}>
             <Button
-              onPress={createGroup}
+              onPress={createGroupConversation}
               disabled={!groupName.trim()}
               loading={isLoading}
             >
@@ -182,6 +265,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacingX._10,
     paddingVertical: spacingY._5,
+    paddingHorizontal: spacingX._10,
   },
   contactList: {
     gap: spacingX._12,
@@ -192,6 +276,7 @@ const styles = StyleSheet.create({
   selectedContact: {
     backgroundColor: colors.neutral100,
     borderRadius: radius._15,
+    paddingHorizontal: spacingX._10,
   },
   selectionIndicator: {
     marginLeft: "auto",

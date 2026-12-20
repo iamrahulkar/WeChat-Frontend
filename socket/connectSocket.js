@@ -1,41 +1,48 @@
 import { io } from "socket.io-client";
 import API_URL from "../constants/apiUrl";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 let socket = null;
 
-const connectSocket = async () => {
-  const token = await AsyncStorage.getItem("token");
-  if (!token) return null;
+export const connectSocket = (token) => {
+  if (!token) {
+    console.log("No authentication token provided");
+    return;
+  }
 
   if (!socket) {
     socket = io(API_URL, {
+      autoConnect: false,
       auth: {
-        token: token,
+        token,
       },
     });
 
     socket.on("connect", () => {
-      console.log("Connected to the server");
+      console.log("Socket connected:", socket.id);
     });
 
     socket.on("disconnect", () => {
-      console.log("Disconnected from the server");
+      console.log("Socket disconnected:", socket.id);
     });
+
+    socket.on("connect_error", (error) => {
+      console.log("Socket connection error:", error.message);
+    });
+  } else {
+    socket.auth = { token };
+  }
+
+  if (!socket.connected && !socket.active) {
+    socket.connect();
   }
 
   return socket;
 };
 
-const disconnectSocket = () => {
+export const disconnectSocket = () => {
   if (socket) {
     socket.disconnect();
-    socket = null;
   }
 };
 
-const getSocket = () => {
-  return socket;
-};
-
-export { connectSocket, disconnectSocket, getSocket };
+export const getSocket = () => socket;

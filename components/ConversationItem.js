@@ -1,68 +1,98 @@
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { useContext } from "react";
+import moment from "moment";
+
 import Avatar from "./Avatar";
 import Typo from "./Typo";
-import moment from "moment";
-import { colors, spacingX, spacingY } from "../constants/theme";
+import AuthContext from "../context/AuthContext";
+import { spacingX, spacingY } from "../constants/theme";
 
 const ConversationItem = ({ item, showDivider, router }) => {
-  const openConversation = () => {};
+  const { user } = useContext(AuthContext);
+
+  const currentUserId = user?._id || user?._doc?._id;
+
+  const isGroup = item.isGroup;
+
+  const otherParticipant = item.participants?.find(
+    (participant) => String(participant._id) !== String(currentUserId),
+  );
+
+  const displayName = isGroup
+    ? item.groupName
+    : otherParticipant?.name || "Unknown User";
+
+  const displayAvatar = isGroup
+    ? item.groupAvatar
+    : otherParticipant?.avatar || null;
 
   const lastMessage = item.lastMessage;
-  const isDirect = item.type === "direct";
 
   const getLastMessageDate = () => {
     if (!lastMessage?.createdAt) return null;
 
     const messageDate = moment(lastMessage.createdAt);
 
-    const today = moment();
-
-    if (messageDate.isSame(today, "day")) {
+    if (messageDate.isSame(moment(), "day")) {
       return messageDate.format("h:mm A");
     }
 
-    if (messageDate.isSame(today, "year")) {
+    if (messageDate.isSame(moment(), "year")) {
       return messageDate.format("MMM D");
     }
 
-    return messageDate.format("MMM D,YYYY");
+    return messageDate.format("MMM D, YYYY");
   };
 
   const getLastMessageContent = () => {
     if (!lastMessage) return "Say hi 👋";
 
-    return lastMessage?.attachment ? "Image" : lastMessage.content;
+    if (lastMessage.messageType === "image") return "📷 Image";
+    if (lastMessage.messageType === "video") return "🎥 Video";
+    if (lastMessage.messageType === "audio") return "🎤 Audio";
+    if (lastMessage.messageType === "file") return "📎 File";
+
+    return lastMessage.content || "Say hi 👋";
   };
+
+  const openConversation = () => {
+    router.push({
+      pathname: "/(main)/conversation",
+      params: {
+        conversationId: item._id,
+      },
+    });
+  };
+
   return (
     <View>
       <TouchableOpacity
         style={styles.conversationItem}
         onPress={openConversation}
+        activeOpacity={0.7}
       >
-        <View>
-          <Avatar uri={null} size={47} isGroup={item.type === "group"}></Avatar>
-        </View>
+        <Avatar uri={displayAvatar} size={47} isGroup={isGroup} />
 
-        <View style={{ flex: 1 }}>
+        <View style={styles.content}>
           <View style={styles.row}>
             <Typo size={14} fontWeight={500}>
-              {item?.name}
+              {displayName}
             </Typo>
 
-            {item.lastMessage && <Typo size={12}>{getLastMessageDate()}</Typo>}
+            {lastMessage && (
+              <Typo size={12} color="grey">
+                {getLastMessageDate()}
+              </Typo>
+            )}
           </View>
 
-          <Typo
-            size={12}
-            color={colors.neutral600}
-            textProps={{ numberOfLines: 1 }}
-          >
+          <Typo size={12} color="grey" textProps={{ numberOfLines: 1 }}>
             {getLastMessageContent()}
           </Typo>
         </View>
       </TouchableOpacity>
 
-      {showDivider && <View style={styles.divider}></View>}
+      {showDivider && <View style={styles.divider} />}
     </View>
   );
 };
@@ -76,11 +106,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+
+  content: {
+    flex: 1,
+  },
+
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
+
   divider: {
     height: 1,
     width: "95%",

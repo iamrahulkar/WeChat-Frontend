@@ -166,7 +166,6 @@ const ProfileModal = () => {
   const handleLogout = async () => {
     try {
       await signOut();
-      router.back();
     } catch (error) {
       Alert.alert("Logout Failed", error.message);
     }

@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import ScreenWrapper from "../../components/ScreenWrapper";
 import Typo from "../../components/Typo";
 import { colors, spacingX, spacingY, radius } from "../../constants/theme";
@@ -10,170 +10,66 @@ import ConversationItem from "../../components/ConversationItem";
 import Loading from "../../components/Loading";
 import Button from "../../components/Button";
 import AuthContext from "../../context/AuthContext";
+import { useDispatch, useSelector } from "react-redux";
+import { getAllConversationsEvent } from "../../socket/socketEvents";
+import {
+  setConversations,
+  setConversationLoading,
+  setConversationError,
+} from "../../utils/conversationSlice";
 
 const home = () => {
   const [selectedTab, setSelectedTab] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const dispatch = useDispatch();
 
-  const conversations = [
-    {
-      name: "Alice",
-      type: "direct",
-      lastMessage: {
-        senderName: "Alice",
-        content: "Hey! Are we still on for tonight?",
-        createdAt: "2025-06-22T18:45:00Z",
-      },
-    },
-    {
-      name: "Project Team",
-      type: "group",
-      lastMessage: {
-        senderName: "Sarah",
-        content: "Meeting rescheduled to 3pm tomorrow.",
-        createdAt: "2025-06-21T14:10:00Z",
-      },
-    },
-    {
-      name: "Bob",
-      type: "direct",
-      lastMessage: {
-        senderName: "Bob",
-        content: "Did you check the new design?",
-        createdAt: "2025-06-21T12:30:00Z",
-      },
-    },
-    {
-      name: "Emma Wilson",
-      type: "direct",
-      lastMessage: {
-        senderName: "You",
-        content: "I'll send you the documents shortly.",
-        createdAt: "2025-06-21T11:20:00Z",
-      },
-    },
-    {
-      name: "Family Group",
-      type: "group",
-      lastMessage: {
-        senderName: "Mom",
-        content: "Don't forget to come home this weekend!",
-        createdAt: "2025-06-20T19:15:00Z",
-      },
-    },
-    {
-      name: "David",
-      type: "direct",
-      lastMessage: {
-        senderName: "David",
-        content: "Bro, that was an amazing game!",
-        createdAt: "2025-06-20T16:40:00Z",
-      },
-    },
-    {
-      name: "College Friends",
-      type: "group",
-      lastMessage: {
-        senderName: "Rahul",
-        content: "Guys, let's plan a reunion soon.",
-        createdAt: "2025-06-20T13:25:00Z",
-      },
-    },
-    {
-      name: "Sophia",
-      type: "direct",
-      lastMessage: {
-        senderName: "Sophia",
-        content: "Thank you so much for helping me!",
-        createdAt: "2025-06-19T21:10:00Z",
-      },
-    },
-    {
-      name: "Developers Hub",
-      type: "group",
-      lastMessage: {
-        senderName: "Alex",
-        content: "I pushed the latest changes to GitHub.",
-        createdAt: "2025-06-19T17:50:00Z",
-      },
-    },
-    {
-      name: "Michael",
-      type: "direct",
-      lastMessage: {
-        senderName: "You",
-        content: "Sounds good! See you tomorrow.",
-        createdAt: "2025-06-19T15:30:00Z",
-      },
-    },
-    {
-      name: "Weekend Plans",
-      type: "group",
-      lastMessage: {
-        senderName: "Jessica",
-        content: "Anyone up for a movie this Saturday?",
-        createdAt: "2025-06-18T20:15:00Z",
-      },
-    },
-    {
-      name: "Olivia",
-      type: "direct",
-      lastMessage: {
-        senderName: "Olivia",
-        content: "I just sent you the pictures.",
-        createdAt: "2025-06-18T14:45:00Z",
-      },
-    },
-    {
-      name: "Work Buddies",
-      type: "group",
-      lastMessage: {
-        senderName: "Daniel",
-        content: "The presentation looks great!",
-        createdAt: "2025-06-17T18:20:00Z",
-      },
-    },
-    {
-      name: "James",
-      type: "direct",
-      lastMessage: {
-        senderName: "James",
-        content: "Are you free for a quick call?",
-        createdAt: "2025-06-17T12:05:00Z",
-      },
-    },
-    {
-      name: "Travel Group",
-      type: "group",
-      lastMessage: {
-        senderName: "Emily",
-        content: "I've booked the hotel for our trip!",
-        createdAt: "2025-06-16T09:30:00Z",
-      },
-    },
-  ];
+  const {
+    conversations,
+    isLoading: loading,
+    error,
+  } = useSelector((state) => state.conversation);
 
   let directConversations = conversations
-    .filter((c) => {
-      return c.type === "direct";
-    })
+    .filter((c) => !c.isGroup)
     .sort((a, b) => {
       const aDate = a?.lastMessage?.createdAt || a.createdAt;
       const bDate = b?.lastMessage?.createdAt || b.createdAt;
-      return new Date(bDate).getTime() - new Date(aDate).getTime();
+
+      return new Date(bDate) - new Date(aDate);
     });
 
   let groupConversations = conversations
-    .filter((c) => {
-      return c.type === "group";
-    })
+    .filter((c) => c.isGroup)
     .sort((a, b) => {
       const aDate = a?.lastMessage?.createdAt || a.createdAt;
       const bDate = b?.lastMessage?.createdAt || b.createdAt;
-      return new Date(bDate).getTime() - new Date(aDate).getTime();
+
+      return new Date(bDate) - new Date(aDate);
     });
 
   const { user } = useContext(AuthContext);
+
+  useEffect(() => {
+    const fetchConversations = () => {
+      dispatch(setConversationLoading(true));
+
+      getAllConversationsEvent((response) => {
+        if (response?.success) {
+          dispatch(setConversations(response.data));
+          dispatch(setConversationError(null));
+        } else {
+          dispatch(
+            setConversationError(
+              response?.msg || "Failed to fetch conversations",
+            ),
+          );
+        }
+
+        dispatch(setConversationLoading(false));
+      });
+    };
+
+    fetchConversations();
+  }, [dispatch]);
 
   return (
     <ScreenWrapper showPattern={true} bgOpacity={0.4}>
@@ -270,14 +166,22 @@ const home = () => {
             {!loading &&
               selectedTab == 0 &&
               directConversations.length == 0 && (
-                <Typo style={{ textAlign: "center" }}>
+                <Typo
+                  style={{ textAlign: "center" }}
+                  size={verticalScale(12)}
+                  color={"grey"}
+                >
                   You don't have any messages
                 </Typo>
               )}
 
             {!loading && selectedTab == 1 && groupConversations.length == 0 && (
-              <Typo style={{ textAlign: "center" }}>
-                You haven't jpined any groups yet
+              <Typo
+                style={{ textAlign: "center" }}
+                size={verticalScale(12)}
+                color={"grey"}
+              >
+                You haven't joined any groups yet
               </Typo>
             )}
 
