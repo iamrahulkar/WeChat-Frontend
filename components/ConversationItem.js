@@ -1,7 +1,6 @@
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useContext } from "react";
 import moment from "moment";
-
 import Avatar from "./Avatar";
 import Typo from "./Typo";
 import AuthContext from "../context/AuthContext";
@@ -92,7 +91,7 @@ const ConversationItem = ({ item, showDivider, router }) => {
         </View>
       </TouchableOpacity>
 
-      {showDivider && <View style={styles.divider} />}
+      {showDivider && <View style={styles.divider} ></View>}
     </View>
   );
 };
