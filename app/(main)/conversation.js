@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
 import {
   FlatList,
@@ -29,6 +29,11 @@ import * as Icons from "phosphor-react-native";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import Avatar from "../../components/Avatar";
+import API_URL from "../../constants/apiUrl";
+
+import axios from "axios";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import AuthContext from "../../context/AuthContext";
 
 const Conversation = () => {
   const { conversationId } = useLocalSearchParams();
@@ -41,6 +46,21 @@ const Conversation = () => {
   const [previewVisible, setPreviewVisible] = useState(false);
 
   const [messages, setMessages] = useState([]);
+  const [conversation, setConversation] = useState(null);
+  const [loading, setLoading] = useState([]);
+
+  const { user } = useContext(AuthContext);
+
+  const currentUserId = user?._doc?._id || user?._id;
+
+  let otherParticipant = null;
+
+  if (conversation && !conversation?.isGroup) {
+    otherParticipant = conversation.participants.find(
+      (user) => user._id !== currentUserId,
+    );
+  } else {
+  }
 
   const onContactInfo = () => {
     setMenuVisible(false);
@@ -135,6 +155,40 @@ const Conversation = () => {
 
   const onSend = () => {};
 
+  const fetchConversation = async () => {
+    try {
+      setLoading(true);
+
+      const token = await AsyncStorage.getItem("token");
+
+      const response = await axios.get(
+        `${API_URL}/api/conversations/${conversationId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      if (response.data.success) {
+        setConversation(response.data.conversation);
+      }
+    } catch (error) {
+      console.log(
+        "Fetch conversation error:",
+        error.response?.data || error.message,
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (conversationId) {
+      fetchConversation();
+    }
+  }, [conversationId]);
+
   return (
     <ScreenWrapper showPattern={true} bgOpacity={0.5}>
       <KeyboardAvoidingView
@@ -147,12 +201,16 @@ const Conversation = () => {
             <View style={styles.headerLeft}>
               <BackButton color={colors.white} />
 
-              {/* <Avatar size={37} uri={} isGroup={}></Avatar> */}
+              <Avatar
+                size={37}
+                uri={otherParticipant?.avatar || ""}
+                isGroup={conversation?.isGroup || null}
+              ></Avatar>
 
               <TouchableOpacity onPress={onContactInfo}>
                 <View>
                   <Typo color={colors.white} fontWeight={600} size={18}>
-                    Contact Name
+                    {otherParticipant?.name}
                   </Typo>
 
                   <Typo color={colors.neutral200} size={11}>
@@ -206,7 +264,7 @@ const Conversation = () => {
 
             <View style={styles.inputRightIcon}>
               <TouchableOpacity style={styles.inputIcon} onPress={onSend}>
-                <Icons.AirplaneTiltIcon
+                <Icons.PaperPlaneTiltIcon
                   color={colors.black}
                   size={verticalScale(20)}
                   weight="fill"
@@ -328,8 +386,6 @@ const Conversation = () => {
                 </TouchableOpacity>
               </View>
 
-              {/* IMAGE PREVIEW */}
-
               {selectedFile?.type === "image" ? (
                 <Image
                   source={{ uri: selectedFile.uri }}
@@ -337,8 +393,6 @@ const Conversation = () => {
                   resizeMode="contain"
                 />
               ) : (
-                /* DOCUMENT PREVIEW */
-
                 <View style={styles.filePreview}>
                   <Icons.FilePdfIcon size={55} color={colors.primary} />
 
@@ -450,8 +504,6 @@ const styles = StyleSheet.create({
     borderLeftColor: colors.neutral300,
   },
 
-  // MENU POPUP
-
   menuOverlay: {
     flex: 1,
     backgroundColor: "transparent",
@@ -484,8 +536,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.black,
   },
-
-  // ATTACHMENT SHEET
 
   attachmentOverlay: {
     flex: 1,
@@ -530,11 +580,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  // PREVIEW MODAL
-
   previewOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.65)",
+    backgroundColor: "rgba(0,0,0,0)",
     justifyContent: "center",
     alignItems: "center",
     padding: spacingX._15,
